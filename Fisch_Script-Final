@@ -1,0 +1,274 @@
+-- Fisch Simple & Safer Auto-Fish Helper (January 2026)
+-- Use at your own risk - looks more natural, still can be detected
+
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+
+local playerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+-- =============================================
+--               Clean GUI
+-- =============================================
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "FischHelper"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.Parent = playerGui
+
+local MainFrame = Instance.new("Frame")
+MainFrame.Size = UDim2.new(0, 340, 0, 260)
+MainFrame.Position = UDim2.new(0.5, -170, 0.5, -130)
+MainFrame.BackgroundColor3 = Color3.fromRGB(22, 22, 28)
+MainFrame.BorderSizePixel = 0
+MainFrame.ClipsDescendants = true
+MainFrame.Parent = ScreenGui
+
+local UICorner = Instance.new("UICorner")
+UICorner.CornerRadius = UDim.new(0, 10)
+UICorner.Parent = MainFrame
+
+-- Title Bar (draggable)
+local TitleBar = Instance.new("Frame")
+TitleBar.Size = UDim2.new(1, 0, 0, 36)
+TitleBar.BackgroundColor3 = Color3.fromRGB(32, 32, 42)
+TitleBar.BorderSizePixel = 0
+TitleBar.Parent = MainFrame
+
+local TitleText = Instance.new("TextLabel")
+TitleText.Size = UDim2.new(1, -80, 1, 0)
+TitleText.Position = UDim2.new(0, 12, 0, 0)
+TitleText.BackgroundTransparency = 1
+TitleText.Text = "Fisch Helper"
+TitleText.TextColor3 = Color3.fromRGB(200, 200, 220)
+TitleText.TextSize = 16
+TitleText.Font = Enum.Font.GothamSemibold
+TitleText.TextXAlignment = Enum.TextXAlignment.Left
+TitleText.Parent = TitleBar
+
+-- Close / Toggle Button
+local ToggleBtn = Instance.new("TextButton")
+ToggleBtn.Size = UDim2.new(0, 32, 0, 32)
+ToggleBtn.Position = UDim2.new(1, -38, 0, 2)
+ToggleBtn.BackgroundColor3 = Color3.fromRGB(180, 50, 50)
+ToggleBtn.Text = "×"
+ToggleBtn.TextColor3 = Color3.new(1,1,1)
+ToggleBtn.TextSize = 18
+ToggleBtn.Font = Enum.Font.GothamBold
+ToggleBtn.Parent = TitleBar
+
+local ToggleCorner = Instance.new("UICorner")
+ToggleCorner.CornerRadius = UDim.new(0, 8)
+ToggleCorner.Parent = ToggleBtn
+
+-- Content area
+local ContentFrame = Instance.new("Frame")
+ContentFrame.Size = UDim2.new(1, -20, 1, -50)
+ContentFrame.Position = UDim2.new(0, 10, 0, 40)
+ContentFrame.BackgroundTransparency = 1
+ContentFrame.Parent = MainFrame
+
+local UIList = Instance.new("UIListLayout")
+UIList.Padding = UDim.new(0, 10)
+UIList.SortOrder = Enum.SortOrder.LayoutOrder
+UIList.Parent = ContentFrame
+
+-- Simple Toggle function
+local function CreateToggle(text, callback)
+    local toggleFrame = Instance.new("Frame")
+    toggleFrame.Size = UDim2.new(1, 0, 0, 36)
+    toggleFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 38)
+    toggleFrame.BorderSizePixel = 0
+    toggleFrame.Parent = ContentFrame
+    
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 8)
+    corner.Parent = toggleFrame
+    
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(0.72, 0, 1, 0)
+    label.BackgroundTransparency = 1
+    label.Text = "  " .. text
+    label.TextColor3 = Color3.fromRGB(210, 210, 225)
+    label.TextSize = 14
+    label.Font = Enum.Font.GothamSemibold
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = toggleFrame
+    
+    local switch = Instance.new("TextButton")
+    switch.Size = UDim2.new(0, 42, 0, 22)
+    switch.Position = UDim2.new(1, -52, 0.5, -11)
+    switch.BackgroundColor3 = Color3.fromRGB(70, 70, 85)
+    switch.Text = ""
+    switch.AutoButtonColor = false
+    switch.Parent = toggleFrame
+    
+    local switchCorner = Instance.new("UICorner")
+    switchCorner.CornerRadius = UDim.new(1, 0)
+    switchCorner.Parent = switch
+    
+    local dot = Instance.new("Frame")
+    dot.Size = UDim2.new(0, 16, 0, 16)
+    dot.Position = UDim2.new(0, 3, 0.5, -8)
+    dot.BackgroundColor3 = Color3.fromRGB(160, 160, 180)
+    dot.BorderSizePixel = 0
+    dot.Parent = switch
+    
+    local dotCorner = Instance.new("UICorner")
+    dotCorner.CornerRadius = UDim.new(1, 0)
+    dotCorner.Parent = dot
+    
+    local isOn = false
+    
+    switch.MouseButton1Click:Connect(function()
+        isOn = not isOn
+        
+        if isOn then
+            TweenService:Create(switch, TweenInfo.new(0.22), {BackgroundColor3 = Color3.fromRGB(45, 190, 95)}):Play()
+            TweenService:Create(dot, TweenInfo.new(0.22), {Position = UDim2.new(0, 23, 0.5, -8)}):Play()
+        else
+            TweenService:Create(switch, TweenInfo.new(0.22), {BackgroundColor3 = Color3.fromRGB(70, 70, 85)}):Play()
+            TweenService:Create(dot, TweenInfo.new(0.22), {Position = UDim2.new(0, 3, 0.5, -8)}):Play()
+        end
+        
+        callback(isOn)
+    end)
+    
+    return toggleFrame
+end
+
+-- =============================================
+--               Features
+-- =============================================
+
+local autoFishEnabled = false
+local perfectCatchEnabled = false
+
+CreateToggle("Auto Fish (Cast + Reel)", function(state)
+    autoFishEnabled = state
+end)
+
+CreateToggle("Perfect Catch Helper", function(state)
+    perfectCatchEnabled = state
+end)
+
+-- =============================================
+--               Dragging
+-- =============================================
+
+local dragging, dragStart, startPos
+
+TitleBar.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = true
+        dragStart = input.Position
+        startPos = MainFrame.Position
+    end
+end)
+
+TitleBar.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = false
+    end
+end)
+
+RunService.RenderStepped:Connect(function()
+    if dragging then
+        local delta = UserInputService:GetMouseLocation() - dragStart
+        MainFrame.Position = UDim2.new(
+            startPos.X.Scale,
+            startPos.X.Offset + delta.X,
+            startPos.Y.Scale,
+            startPos.Y.Offset + delta.Y
+        )
+    end
+end)
+
+-- =============================================
+--          Show / Hide (× button + RightShift)
+-- =============================================
+
+local isVisible = true
+
+local function toggleVisibility()
+    isVisible = not isVisible
+    MainFrame.Visible = isVisible
+end
+
+ToggleBtn.MouseButton1Click:Connect(toggleVisibility)
+
+UserInputService.InputBegan:Connect(function(input, processed)
+    if processed then return end
+    if input.KeyCode == Enum.KeyCode.RightShift then
+        toggleVisibility()
+    end
+end)
+
+-- =============================================
+--               Auto Fish Logic
+-- =============================================
+
+spawn(function()
+    while true do
+        task.wait()
+        
+        -- Perfect Catch helper (most common 2026 method - center + tiny random jitter)
+        if perfectCatchEnabled then
+            for _, obj in ipairs(playerGui:GetDescendants()) do
+                if obj:IsA("Frame") and (obj.Name == "Minigame" or string.find(string.lower(obj.Name), "bar")) then
+                    local bar = obj:FindFirstChildWhichIsA("Frame")
+                    if bar then
+                        local randomOffset = math.random(-4, 4) / 100
+                        bar.Position = UDim2.new(0.5 + randomOffset, 0, 0, 0)
+                    end
+                end
+            end
+        end
+    end
+end)
+
+spawn(function()
+    while true do
+        if not autoFishEnabled then
+            task.wait(1.2)
+            continue
+        end
+
+        task.wait(math.random(28, 45) / 10) -- natural delay between casts ~3-4.5s
+
+        pcall(function()
+            -- Try to find cast remote (very common names in 2025/2026)
+            local castRemote = game:GetService("ReplicatedStorage"):FindFirstChild("cast", true)
+                         or game:GetService("ReplicatedStorage").Events:FindFirstChild("cast")
+                         or game:GetService("ReplicatedStorage"):FindFirstChild("FishCast")
+            
+            if castRemote then
+                castRemote:FireServer()
+            end
+
+            task.wait(math.random(55, 90) / 100) -- wait for bite ~0.6-0.9s
+
+            -- Shake phase (multiple small inputs - looks more human)
+            for i = 1, math.random(5, 9) do
+                local shakeRemote = game:GetService("ReplicatedStorage"):FindFirstChild("shake", true)
+                               or game:GetService("ReplicatedStorage"):FindFirstChild("Shake")
+                if shakeRemote then
+                    shakeRemote:FireServer()
+                end
+                task.wait(math.random(6, 11) / 100) -- 0.06-0.11s delay
+            end
+
+            task.wait(math.random(4, 9) / 10) -- small pause before reel
+
+            local reelRemote = game:GetService("ReplicatedStorage"):FindFirstChild("reel", true)
+                           or game:GetService("ReplicatedStorage"):FindFirstChild("Reel")
+            if reelRemote then
+                reelRemote:FireServer()
+            end
+        end)
+    end
+end)
+
+print("Fisch Helper loaded | RightShift - toggle GUI | Looks more natural")
